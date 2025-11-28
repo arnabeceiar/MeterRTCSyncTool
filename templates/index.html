@@ -462,33 +462,82 @@ async function setSelectedPort(port) {
 // Read RTC via Flask API
 async function readDeviceTime() {
   try {
+    showStatus('Reading RTC...', 'success');
     const response = await fetch('/api/read_rtc');
     const data = await response.json();
+    
     if (data.success) {
-      console.log("RTC time:", data.datetime);
+      console.log("RTC Unix:", data.datetime);
+      
+      // ✅ CONVERT Unix → LOCAL Date → LOCAL ISO string (NO toISOString!)
+      const localDate = new Date(data.datetime * 1000);
+      const localIsoString = localDate.toISOString().slice(0, 16).replace('T', 'T');
+      
+      // OR BETTER: Manual local ISO format
+      const year = localDate.getFullYear();
+      const month = String(localDate.getMonth() + 1).padStart(2, '0');
+      const day = String(localDate.getDate()).padStart(2, '0');
+      const hours = String(localDate.getHours()).padStart(2, '0');
+      const minutes = String(localDate.getMinutes()).padStart(2, '0');
+      
+      const localIso = `${year}-${month}-${day}T${hours}:${minutes}`;
+      
+      // ✅ SET PICKER TO LOCAL TIME
+      document.getElementById('datetime-picker').value = localIso;
+      
       updateDeviceClock(data.datetime);
-      document.getElementById('datetime-picker').value = new Date(data.datetime * 1000).toISOString().slice(0, 16);
       showStatus(`✅ RTC: ${data.device_time}`, 'success');
-      // update your UI / device clock here
     } else {
-      console.error("RTC Read error:", data.error);
       updateDeviceClock(null);
       showStatus(`❌ ${data.error}`, 'error');
     }
   } catch (err) {
-    console.error("Fetch error:", err);
     updateDeviceClock(null);
     showStatus('❌ Connection error', 'error');
+    console.error("Fetch error:", err);
   }
 }
 
+// async function readDeviceTime() {
+//   try {
+//     const response = await fetch('/api/read_rtc');
+//     const data = await response.json();
+//     if (data.success) {
+//       console.log("RTC time:", data.datetime);
+//       updateDeviceClock(data.datetime);
+//       document.getElementById('datetime-picker').value = new Date(data.datetime * 1000).toISOString().slice(0, 16);
+//       showStatus(`✅ RTC: ${data.device_time}`, 'success');
+//       // update your UI / device clock here
+//     } else {
+//       console.error("RTC Read error:", data.error);
+//       updateDeviceClock(null);
+//       showStatus(`❌ ${data.error}`, 'error');
+//     }
+//   } catch (err) {
+//     console.error("Fetch error:", err);
+//     updateDeviceClock(null);
+//     showStatus('❌ Connection error', 'error');
+//   }
+// }
+
 // Sync RTC via Flask API
-async function syncDeviceTime(datetimeUnix) {
+// async function syncDeviceTime(datetimeUnix) {
+async function syncDeviceTime() {
+  const datetimeVal = document.getElementById('datetime-picker').value
+
+  if (!datetimeVal) {
+    showStatus('Please select date/time first', 'error');
+    return;
+  }
+
   try {
+    const dt = new Date(datetimeVal);
+    const unixTimestamp = Math.floor(dt.getTime())
     const response = await fetch('/api/sync_rtc', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({datetime: datetimeUnix})
+      body: JSON.stringify({datetime: dt})
+      // body: JSON.stringify({datetime: datetimeUnix})
     });
     const data = await response.json();
     if (data.success) {
@@ -515,9 +564,18 @@ async function syncDeviceTime(datetimeUnix) {
   // async function syncWithSystemTime() {
     
 
-  window.addEventListener('load', () => {
-    document.getElementById('datetime-picker').valueAsDate = new Date();
-  });
+  // window.addEventListener('load', () => {
+  //   document.getElementById('datetime-picker').valueAsDate = new Date();
+  // });
+
+  // 1. Initialize picker with CURRENT LOCAL TIME
+window.addEventListener('load', () => {
+  const now = new Date();
+  const localIso = now.toISOString().slice(0, 16);  // "2025-11-28T16:13" (LOCAL)
+  document.getElementById('datetime-picker').value = localIso;
+});
+
+
 </script>
 </body>
 </html>

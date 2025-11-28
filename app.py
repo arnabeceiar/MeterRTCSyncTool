@@ -73,9 +73,13 @@ def read_rtc():
 @app.route('/api/sync_rtc', methods=['POST'])
 def sync_rtc():
     """Sync RTC to device"""
+    print(f"RTC Sync API Called")
     try:
         data = request.get_json()
-        target_time = int(data.get('datetime', time.time()))
+        print(f"data = {data}")
+        target_time = data.get('datetime', time.time())
+
+        print(f"target time = {target_time}")
         
         # Replace with your proprietary WRITE RTC command
         global device_rtc_time
