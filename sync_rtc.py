@@ -105,6 +105,125 @@ responsesRTCWrite = [
     getResponseVoid,
 ]
 
+
+def getDLMSTimeFromUnixTime(unixTime):
+    dt = datetime.datetime.fromtimestamp(unixTime)
+    year = dt.year
+    month = dt.month
+    day = dt.day
+    weekday = dt.isoweekday()  # Mon=1, Sun=7 (DLMS standard)
+    hour = dt.hour
+    minute = dt.minute
+    second = dt.second
+    millisecond = dt.microsecond // 1000
+    print(f"📅 DLMS Components:")
+    print(f"  Year: {year}")
+    print(f"  Month: {month:02d}")
+    print(f"  Day: {day:02d}")
+    print(f"  Weekday: {weekday} (Mon=1...Sun=7)")
+    print(f"  Hour: {hour:02d}")
+    print(f"  Minute: {minute:02d}")
+    print(f"  Second: {second:02d}")
+    print(f"  Millisecond: {millisecond:03d}")
+    dlms_bytes = bytearray(12)
+    dlms_bytes[0:2] = struct.pack('>H', year)      # Year (2 bytes BE)
+    dlms_bytes[2] = month                           # Month
+    dlms_bytes[3] = day                             # Day
+    dlms_bytes[4] = weekday                         # Weekday
+    dlms_bytes[5] = hour                            # Hour
+    dlms_bytes[6] = minute                          # Minute
+    dlms_bytes[7] = second                          # Second
+    dlms_bytes[8:12] = b'\xFF\x80\x00\xFF'
+    # dlms_bytes[8:10] = struct.pack('>H', millisecond)  # ms (2 bytes BE)
+    # dlms_bytes[10:12] = b'\xFF\xFF'                 # UTC deviation (FF FF)
+    print(f"DLMS hex = {dlms_bytes.hex()}")
+    return dlms_bytes
+
+
+def getGivenTimeWriteP(params=[]):
+    unixTime = params[0]
+    data = getDLMSTimeFromUnixTime(unixTime)
+    packet_header = "A0 2A 00 02 04 01 FD 76 CC 90 E6 E6 00 C1 01 C1 00 08 00 80 61 00 01 FF 02 00 09 0C"
+    header_bytes = bytes.fromhex(packet_header)
+    # trailing_bytes = bytearray([255, 128, 0, 255])
+    # now = datetime.datetime.now()
+    # # logStartTime(now)
+    # year = now.year
+    # month = now.month
+    # day = now.day
+    # day_of_week = now.isoweekday() 
+    # print("Day of week = ",day_of_week)
+    # hour = now.hour
+    # minute = now.minute
+    # second = now.second
+
+    # Pack the data into a bytearray
+    # data = struct.pack('>HBBBBBB', year, month, day, day_of_week, hour, minute, second)
+    #data = struct.pack('>HBBBBB', year, month, day, day_of_week, hour, second)
+    # completePacket = header_bytes + data + trailing_bytes
+    completePacket = header_bytes + data
+    pduCRC = calc_cosem_crc16(completePacket)
+    pduFrame = completePacket + pduCRC.to_bytes(2, byteorder='little')
+    pduFrame = bytearray([126]) + pduFrame + bytearray([126])
+    return pduFrame
+
+
+packetsRTCSyncGivenTime = [
+    getDisconP,
+    getSnrmP,
+    getAarpP,
+    getAssocP,
+    getReadBuildVP,
+    getGivenTimeWriteP,
+    getDisconP
+]
+
+responsesRTCSyncGivenTime = [
+    getResponseVoid,
+    getResponseVoid,
+    getResponseVoid,
+    getResponse,
+    getResponse,
+    getResponse,
+    getResponseVoid,
+]
+
+
+def syncRTCwithGivenTime(comport, unixtime, baudrate=9600, timeoutVal=10, logEnable=False):
+    try:
+        #serialPort = serial.Serial(port=argP.port, baudrate=argP.baudrate, timeout=timeoutVal)
+        serialPort = serial.Serial(port=comport, baudrate=baudrate, timeout=timeoutVal)
+    except Exception as e:
+        print(f"An error occurred while opening Serial port in writeRTC: \n {e}")
+        return False
+    serialData = bytearray()
+    status = False
+    for packet, response in zip(packetsRTCSyncGivenTime, responsesRTCSyncGivenTime):
+        if logEnable == True:
+            #hex_string = ' '.join(format(byte, '02x') for byte in packet)
+            print(f"TX - {packet([unixtime,]).hex()}")
+            #hex_string = ' '.join(format(byte, '02x') for byte in serialData)
+            #print(f"RX - {hex_string}")
+        serialPort.write(packet([unixtime,]))
+        serialData = readSerialData(serialPort, logEnable, 2)
+        if len(serialData) == 0:
+            try:
+                serialPort.close()
+            except:
+                pass
+            print("Timed out")
+            return False
+        [status, commandByte] = response([serialData, 1])
+        if status == False:
+            try:
+                serialPort.close()
+            except:
+                pass
+            return False
+    serialPort.close()
+    return status
+
+
 def writeRTC(comport, baudrate, timeoutVal, logEnable=False):
     try:
         #serialPort = serial.Serial(port=argP.port, baudrate=argP.baudrate, timeout=timeoutVal)

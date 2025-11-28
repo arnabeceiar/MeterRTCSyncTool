@@ -521,9 +521,8 @@ async function readDeviceTime() {
 // }
 
 // Sync RTC via Flask API
-// async function syncDeviceTime(datetimeUnix) {
 async function syncDeviceTime() {
-  const datetimeVal = document.getElementById('datetime-picker').value
+  const datetimeVal = document.getElementById('datetime-picker').value;
 
   if (!datetimeVal) {
     showStatus('Please select date/time first', 'error');
@@ -531,25 +530,65 @@ async function syncDeviceTime() {
   }
 
   try {
-    const dt = new Date(datetimeVal);
-    const unixTimestamp = Math.floor(dt.getTime())
+    // ✅ FIX 1: Parse local ISO string → Date → LOCAL Unix seconds
+    const dt = new Date(datetimeVal + ':00');  // Add seconds for datetime-local
+    const unixTimestamp = Math.floor(dt.getTime() / 1000);  // ✅ /1000 for seconds!
+    
+    console.log(`Picker: ${datetimeVal} → Unix: ${unixTimestamp}`);
+    
+    showStatus('🔄 Syncing RTC...', 'success');
+    
     const response = await fetch('/api/sync_rtc', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({datetime: dt})
-      // body: JSON.stringify({datetime: datetimeUnix})
+      body: JSON.stringify({datetime: unixTimestamp})  // ✅ FIX 2: Send NUMBER!
     });
+    
     const data = await response.json();
     if (data.success) {
-      console.log("RTC synced to", data.synced_time);
-      // update your UI accordingly
+      // ✅ FIX 3: Update UI
+      updateDeviceClock(unixTimestamp);
+      showStatus(`✅ Synced: ${data.human_time || data.synced_time}`, 'success');
+      console.log("RTC synced to:", data.synced_time);
     } else {
+      showStatus(`❌ ${data.error}`, 'error');
       console.error("RTC Sync error:", data.error);
     }
   } catch (err) {
+    showStatus('❌ Network error', 'error');
     console.error("Fetch error:", err);
   }
 }
+
+// async function syncDeviceTime(datetimeUnix) {
+// async function syncDeviceTime() {
+//   const datetimeVal = document.getElementById('datetime-picker').value
+
+//   if (!datetimeVal) {
+//     showStatus('Please select date/time first', 'error');
+//     return;
+//   }
+
+//   try {
+//     const dt = new Date(datetimeVal);
+//     const unixTimestamp = Math.floor(dt.getTime())
+//     const response = await fetch('/api/sync_rtc', {
+//       method: 'POST',
+//       headers: {'Content-Type': 'application/json'},
+//       body: JSON.stringify({datetime: dt})
+//       // body: JSON.stringify({datetime: datetimeUnix})
+//     });
+//     const data = await response.json();
+//     if (data.success) {
+//       console.log("RTC synced to", data.synced_time);
+//       // update your UI accordingly
+//     } else {
+//       console.error("RTC Sync error:", data.error);
+//     }
+//   } catch (err) {
+//     console.error("Fetch error:", err);
+//   }
+// }
 
 
   // Read device time
@@ -569,10 +608,21 @@ async function syncDeviceTime() {
   // });
 
   // 1. Initialize picker with CURRENT LOCAL TIME
+// Initialize picker with LOCAL current time
+
+function unixToLocalIso(unixTimestamp) {
+  const date = new Date(unixTimestamp * 1000);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
+}
+
+
 window.addEventListener('load', () => {
-  const now = new Date();
-  const localIso = now.toISOString().slice(0, 16);  // "2025-11-28T16:13" (LOCAL)
-  document.getElementById('datetime-picker').value = localIso;
+  document.getElementById('datetime-picker').value = unixToLocalIso(Date.now() / 1000);
 });
 
 

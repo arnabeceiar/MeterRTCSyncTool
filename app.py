@@ -5,6 +5,7 @@ from flask import Flask, render_template, jsonify, request
 import requests
 import serial.tools.list_ports
 from get_rtc import getRTCTime
+from sync_rtc import *
 
 app = Flask(__name__)
 
@@ -74,19 +75,22 @@ def read_rtc():
 def sync_rtc():
     """Sync RTC to device"""
     print(f"RTC Sync API Called")
+    status = False
     try:
         data = request.get_json()
         print(f"data = {data}")
-        target_time = data.get('datetime', time.time())
+        target_time = int(data.get('datetime', time.time()))
 
         print(f"target time = {target_time}")
         
         # Replace with your proprietary WRITE RTC command
         global device_rtc_time
         device_rtc_time = target_time
+
+        status = syncRTCwithGivenTime(selected_com_port, target_time, 9600, 10, True)
         
         return jsonify({
-            'success': True,
+            'success': status,
             'synced_time': target_time
         })
     except Exception as e:
