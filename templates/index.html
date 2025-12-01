@@ -341,8 +341,13 @@
     <!-- DATETIME PICKER -->
     <div class="input-group">
       <label for="datetime-picker">Set Device Time</label>
-      <input type="datetime-local" id="datetime-picker" step="1" />
+      <input type="datetime-local" 
+            id="datetime-picker" 
+            step="60" 
+            value="" 
+            onchange="validateDateTime(this.value)" />
     </div>
+
 
     <!-- ACTION BUTTONS -->
     <div class="action-buttons">
@@ -459,6 +464,18 @@ async function setSelectedPort(port) {
 }
 
 
+function validateDateTime(value) {
+  console.log('🔍 onchange value:', JSON.stringify(value));
+  if (!value || value.length < 16) {
+    showStatus('⚠️ Please pick date & time', 'error');
+  } else {
+    showStatus('✅ Valid date selected', 'success');
+  }
+}
+
+
+
+
 // Read RTC via Flask API
 async function readDeviceTime() {
   try {
@@ -522,73 +539,35 @@ async function readDeviceTime() {
 
 // Sync RTC via Flask API
 async function syncDeviceTime() {
-  const datetimeVal = document.getElementById('datetime-picker').value;
-
-  if (!datetimeVal) {
-    showStatus('Please select date/time first', 'error');
+  const value = document.getElementById('datetime-picker').value;
+  console.log('🔍 Final value:', JSON.stringify(value));
+  
+  if (!value) {
+    showStatus('⚠️ No date selected', 'error');
     return;
   }
-
-  try {
-    // ✅ FIX 1: Parse local ISO string → Date → LOCAL Unix seconds
-    const dt = new Date(datetimeVal + ':00');  // Add seconds for datetime-local
-    const unixTimestamp = Math.floor(dt.getTime() / 1000);  // ✅ /1000 for seconds!
-    
-    console.log(`Picker: ${datetimeVal} → Unix: ${unixTimestamp}`);
-    
-    showStatus('🔄 Syncing RTC...', 'success');
-    
-    const response = await fetch('/api/sync_rtc', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({datetime: unixTimestamp})  // ✅ FIX 2: Send NUMBER!
-    });
-    
-    const data = await response.json();
-    if (data.success) {
-      // ✅ FIX 3: Update UI
-      updateDeviceClock(unixTimestamp);
-      showStatus(`✅ Synced: ${data.human_time || data.synced_time}`, 'success');
-      console.log("RTC synced to:", data.synced_time);
-    } else {
-      showStatus(`❌ ${data.error}`, 'error');
-      console.error("RTC Sync error:", data.error);
-    }
-  } catch (err) {
-    showStatus('❌ Network error', 'error');
-    console.error("Fetch error:", err);
+  
+  // ✅ SAFE: datetime-local ALWAYS gives valid format with step="60"
+  const dt = new Date(value + ':00');
+  const unix = Math.floor(dt.getTime() / 1000);
+  
+  console.log('✅ Unix timestamp:', unix);
+  
+  const response = await fetch('/api/sync_rtc', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({datetime: unix})
+  });
+  
+  const data = await response.json();
+  if (data.success) {
+    updateDeviceClock(unix);
+    showStatus(`✅ Synced: ${data.human_time}`, 'success');
+  } else {
+    showStatus(`❌ ${data.error}`, 'error');
   }
 }
 
-// async function syncDeviceTime(datetimeUnix) {
-// async function syncDeviceTime() {
-//   const datetimeVal = document.getElementById('datetime-picker').value
-
-//   if (!datetimeVal) {
-//     showStatus('Please select date/time first', 'error');
-//     return;
-//   }
-
-//   try {
-//     const dt = new Date(datetimeVal);
-//     const unixTimestamp = Math.floor(dt.getTime())
-//     const response = await fetch('/api/sync_rtc', {
-//       method: 'POST',
-//       headers: {'Content-Type': 'application/json'},
-//       body: JSON.stringify({datetime: dt})
-//       // body: JSON.stringify({datetime: datetimeUnix})
-//     });
-//     const data = await response.json();
-//     if (data.success) {
-//       console.log("RTC synced to", data.synced_time);
-//       // update your UI accordingly
-//     } else {
-//       console.error("RTC Sync error:", data.error);
-//     }
-//   } catch (err) {
-//     console.error("Fetch error:", err);
-//   }
-// }
 
 
   // Read device time
@@ -621,9 +600,23 @@ function unixToLocalIso(unixTimestamp) {
 }
 
 
+// window.addEventListener('load', () => {
+//   document.getElementById('datetime-picker').value = unixToLocalIso(Date.now() / 1000);
+// });
+
+
 window.addEventListener('load', () => {
-  document.getElementById('datetime-picker').value = unixToLocalIso(Date.now() / 1000);
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  const hours = String(now.getHours()).padStart(2, '0');
+  const minutes = String(now.getMinutes()).padStart(2, '0');
+  
+  document.getElementById('datetime-picker').value = 
+    `${year}-${month}-${day}T${hours}:${minutes}`;
 });
+
 
 
 </script>

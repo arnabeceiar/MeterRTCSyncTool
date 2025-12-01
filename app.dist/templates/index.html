@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RTC Sync Tool</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMTIiIGN5PSIxMiIgcj0iMTAiIHN0cm9rZT0iI2ZmZiIgIHN0cm9rZS13aWR0aD0iMiIgZmlsbD0ibm9uZSIvPgo8cGF0aCBkPSJNMTIgNmgzIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMiIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CjxwYXRoIGQ9Ik0xMiAxOGg0IiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMiIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CjxwYXRoIGQ9Ik0xNiA5bDIgMiIgIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyIiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KPC9zdmc+Cg==" />
+<style>
+  :root {
+    --glass-bg: rgba(255, 255, 255, 0.12);
+    --glass-border: rgba(255, 255, 255, 0.2);
+    --text-primary: #ffffffe6;
+    --text-secondary: #e1e9ffcc;
+    --accent-blue: linear-gradient(135deg, #667eea, #764ba2);
+    --accent-glow: rgba(102, 126, 234, 0.6);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: linear-gradient(135deg, #0f0f23 0%, #1a1a3a 50%, #2d1b69 100%);
+    font-family: 'Segoe UI', -apple-system, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(10px);
+  }
+
+  .container {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: 24px;
+    padding: 2.5rem;
+    max-width: 480px;
+    width: 100%;
+    box-shadow: 0 25px 45px rgba(0, 0, 0, 0.3);
+  }
+
+  h1 {
+    color: var(--text-primary);
+    text-align: center;
+    font-size: 2rem;
+    font-weight: 800;
+    margin-bottom: 1rem;
+    background: var(--accent-blue);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    color: var(--text-secondary);
+    text-align: center;
+    font-size: 0.95rem;
+    margin-bottom: 2rem;
+  }
+
+  /* SYSTEM CLOCK */
+  .system-clock {
+    background: rgba(59, 130, 246, 0.15);
+    border: 2px solid rgba(59, 130, 246, 0.4);
+    border-radius: 20px;
+    padding: 1.75rem;
+    margin-bottom: 1.5rem;
+    text-align: center;
+    backdrop-filter: blur(12px);
+    position: relative;
+  }
+
+  .system-clock::before {
+    content: "💻 SYSTEM CLOCK";
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    color: white;
+    padding: 0.25rem 1rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+  }
+
+  .system-clock time {
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    display: block;
+    font-family: 'Courier New', monospace;
+  }
+
+  .system-clock .date {
+    font-size: 1rem;
+    color: var(--text-secondary);
+    margin-top: 0.25rem;
+  }
+
+  /* DEVICE CLOCK */
+  .device-clock {
+    background: rgba(239, 68, 68, 0.15);
+    border: 2px solid rgba(239, 68, 68, 0.4);
+    border-radius: 20px;
+    padding: 1.75rem;
+    margin-bottom: 2rem;
+    text-align: center;
+    backdrop-filter: blur(12px);
+    position: relative;
+  }
+
+  .device-clock::before {
+    content: "📱 DEVICE CLOCK";
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(135deg, #ef4444, #b91c1c);
+    color: white;
+    padding: 0.25rem 1rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+  }
+
+  .device-clock time {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #fee2e2;
+    display: block;
+    font-family: 'Courier New', monospace;
+  }
+
+  .device-clock .date {
+    font-size: 0.95rem;
+    color: #fecaca;
+    margin-top: 0.25rem;
+  }
+
+  .input-group {
+    margin-bottom: 1.5rem;
+  }
+
+  /* Label with refresh */
+  .label-refresh-container {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--text-primary);
+    font-weight: 600;
+    font-size: 0.95rem;
+    margin-bottom: 0.75rem;
+  }
+
+  #refresh-com-btn {
+    background: transparent;
+    border: 1px solid var(--text-primary);
+    color: var(--text-primary);
+    font-size: 0.85rem;
+    padding: 4px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    user-select: none;
+    text-align: center;
+    transition: background 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+    white-space: nowrap;
+  }
+
+  #refresh-com-btn:hover {
+    background: var(--accent-glow);
+    color: white;
+    border-color: var(--accent-glow);
+  }
+
+  label {
+    display: block;
+  }
+
+  /* FIXED COM PORT DROPDOWN */
+  #com-port-select {
+    width: 100%;
+    padding: 1rem 2.5rem 1rem 1.25rem;
+    background: rgba(20, 20, 40, 0.8) !important;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 12px;
+    color: #ffffff !important;
+    font-size: 1rem;
+    font-weight: 500;
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%23ffffffcc' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
+    background-position: right 0.75rem center;
+    background-repeat: no-repeat;
+    background-size: 1.5em 1.5em;
+  }
+
+  #com-port-select:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.3);
+    background: rgba(20, 20, 40, 0.9) !important;
+  }
+
+  /* FIX DROPDOWN OPTIONS */
+  #com-port-select option {
+    background: #1a1a3a !important;
+    color: #ffffff !important;
+    padding: 0.5rem;
+  }
+
+  #com-port-select option:hover,
+  #com-port-select option:focus,
+  #com-port-select option:checked {
+    background: #2d1b69 !important;
+    color: #ffffff !important;
+  }
+
+  #datetime-picker {
+    width: 100%;
+    padding: 1rem 1.25rem;
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 12px;
+    color: var(--text-primary);
+    font-size: 1rem;
+    font-weight: 500;
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+  }
+
+  #datetime-picker:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.3);
+    background: rgba(255, 255, 255, 0.25);
+  }
+
+  .action-buttons {
+    display: flex;
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+
+  button {
+    flex: 1;
+    padding: 1rem 1.5rem;
+    border: none;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    backdrop-filter: blur(10px);
+  }
+
+  .btn-read {
+    background: rgba(59, 130, 246, 0.8);
+    border: 1px solid rgba(59, 130, 246, 0.4);
+    color: white;
+  }
+
+  .btn-read:hover {
+    background: rgba(59, 130, 246, 1);
+    box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4);
+  }
+
+  .btn-sync, .btn-system-sync {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    border: 1px solid rgba(102, 126, 234, 0.5);
+    color: white;
+    font-size: 1.1rem;
+  }
+
+  .btn-sync:hover, .btn-system-sync:hover {
+    box-shadow: 0 12px 30px rgba(102, 126, 234, 0.6);
+    transform: translateY(-2px);
+  }
+
+  /* BIG SYSTEM SYNC BUTTON */
+  .btn-system-sync {
+    flex: none;
+    width: 100%;
+    margin-top: 1.5rem;
+    padding: 1.25rem;
+    font-size: 1.25rem;
+    font-weight: 800;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4);
+  }
+
+  .btn-system-sync:hover {
+    box-shadow: 0 16px 36px rgba(102, 126, 234, 0.7);
+    transform: translateY(-3px);
+  }
+
+  .status {
+    margin-top: 1rem;
+    padding: 0.75rem;
+    border-radius: 8px;
+    text-align: center;
+    font-weight: 500;
+    display: none;
+  }
+
+  .status.success { background: rgba(34, 197, 94, 0.2); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.3); }
+  .status.error { background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1>🕐 RTC Sync Tool</h1>
+    <p class="subtitle">Synchronize device Real Time Clock effortlessly</p>
+
+    <!-- SYSTEM CLOCK -->
+    <div class="system-clock">
+      <time id="live-time">12:34:56 PM</time>
+      <div id="live-date" class="date">November 27, 2025</div>
+    </div>
+
+    <!-- DEVICE CLOCK -->
+    <div class="device-clock">
+      <time id="device-time">--:--:--</time>
+      <div id="device-date" class="date">No device time</div>
+    </div>
+
+    <!-- COM PORT SELECT WITH REFRESH -->
+    <div class="input-group">
+      <div class="label-refresh-container">
+        <label for="com-port-select">🔌 COM Port</label>
+        <button id="refresh-com-btn" title="Refresh COM Ports" onclick="refreshComPorts()">Refresh COM Ports</button>
+      </div>
+      <select id="com-port-select" onchange="onComPortChange()">
+        <option value="">Select COM Port</option>
+      </select>
+    </div>
+
+    <!-- DATETIME PICKER -->
+    <div class="input-group">
+      <label for="datetime-picker">Set Device Time</label>
+      <input type="datetime-local" id="datetime-picker" step="1" />
+    </div>
+
+    <!-- ACTION BUTTONS -->
+    <div class="action-buttons">
+      <button class="btn-read" onclick="readDeviceTime()">📡 Read RTC</button>
+      <button class="btn-sync" onclick="syncDeviceTime()">⚡ Sync RTC</button>
+    </div>
+
+    <!-- BIG SYSTEM SYNC BUTTON -->
+    <button class="btn-system-sync" onclick="syncWithSystemTime()">🌐 Sync with System Time</button>
+
+    <div id="status" class="status"></div>
+  </div>
+
+<script>
+  // Live SYSTEM clock update
+  function updateLiveClock() {
+    const now = new Date();
+    document.getElementById('live-time').textContent = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+    document.getElementById('live-date').textContent = now.toLocaleDateString([], {weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'});
+  }
+  setInterval(updateLiveClock, 1000);
+  updateLiveClock();
+
+  // Update DEVICE clock display
+  function updateDeviceClock(timestamp) {
+    if (timestamp) {
+      const dt = new Date(timestamp * 1000);
+      document.getElementById('device-time').textContent = dt.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+      document.getElementById('device-date').textContent = dt.toLocaleDateString([], {weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'});
+    } else {
+      document.getElementById('device-time').textContent = '--:--:--';
+      document.getElementById('device-date').textContent = 'No device time';
+    }
+  }
+
+  // Status helper
+  function showStatus(message, type) {
+    const status = document.getElementById('status');
+    status.textContent = message;
+    status.className = `status ${type}`;
+    status.style.display = 'block';
+    setTimeout(() => status.style.display = 'none', 4000);
+  }
+
+//   // Refresh COM ports dummy stub (replace with actual backend call if needed)
+//   function refreshComPorts() {
+//     showStatus('Refreshing COM ports...', 'success');
+//     // TODO: Implement actual backend port scan and re-populate dropdown if needed
+//     // For example, call pywebview.api.get_com_ports() or similar
+//   }
+
+async function refreshComPorts() {
+  try {
+    if (window.pywebview) {
+      const response = await fetch('http://127.0.0.1:5020/api/get_com_ports');
+      const data = await response.json();
+      const select = document.getElementById('com-port-select');
+
+      // Clear existing options except the default
+      select.innerHTML = '<option value="">Select COM Port</option>';
+
+      // Add new options
+      data.ports.forEach(port => {
+        const option = document.createElement('option');
+        option.value = port;
+        option.textContent = port;
+        select.appendChild(option);
+      });
+
+      showStatus(`COM Ports refreshed (${data.ports.length} found)`, 'success');
+    } else {
+      showStatus('Demo mode: refreshed COM ports', 'success');
+    }
+  } catch (error) {
+    showStatus('Error refreshing COM ports', 'error');
+  }
+}
+
+
+// Add this after refreshComPorts function
+function onComPortChange() {
+  const comPort = document.getElementById('com-port-select').value;
+  
+  if (comPort) {
+    // Send selected port to backend immediately
+    setSelectedPort(comPort);
+  }
+}
+
+async function setSelectedPort(port) {
+  if (!port) {
+    showStatus('Please select a COM port first', 'error');
+    return;
+  }
+  
+  try {
+    const response = await fetch('/api/set_comport', {
+      method: 'POST',  // ✅ CHANGED: Use POST to send data
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({port: port})  // ✅ FIXED: Send the port value
+    });
+    
+    const data = await response.json();
+    if (data.success) {
+      showStatus(`✅ COM Port Set: ${port}`, 'success');
+      console.log('COM port stored:', port);
+    } else {
+      showStatus(`❌ Could not set COM port: ${data.error}`, 'error');
+    }
+  } catch (error) {
+    console.error('Port selection error:', error);
+    showStatus('❌ Network error setting COM port', 'error');
+  }
+}
+
+
+// Read RTC via Flask API
+async function readDeviceTime() {
+  try {
+    showStatus('Reading RTC...', 'success');
+    const response = await fetch('/api/read_rtc');
+    const data = await response.json();
+    
+    if (data.success) {
+      console.log("RTC Unix:", data.datetime);
+      
+      // ✅ CONVERT Unix → LOCAL Date → LOCAL ISO string (NO toISOString!)
+      const localDate = new Date(data.datetime * 1000);
+      const localIsoString = localDate.toISOString().slice(0, 16).replace('T', 'T');
+      
+      // OR BETTER: Manual local ISO format
+      const year = localDate.getFullYear();
+      const month = String(localDate.getMonth() + 1).padStart(2, '0');
+      const day = String(localDate.getDate()).padStart(2, '0');
+      const hours = String(localDate.getHours()).padStart(2, '0');
+      const minutes = String(localDate.getMinutes()).padStart(2, '0');
+      
+      const localIso = `${year}-${month}-${day}T${hours}:${minutes}`;
+      
+      // ✅ SET PICKER TO LOCAL TIME
+      document.getElementById('datetime-picker').value = localIso;
+      
+      updateDeviceClock(data.datetime);
+      showStatus(`✅ RTC: ${data.device_time}`, 'success');
+    } else {
+      updateDeviceClock(null);
+      showStatus(`❌ ${data.error}`, 'error');
+    }
+  } catch (err) {
+    updateDeviceClock(null);
+    showStatus('❌ Connection error', 'error');
+    console.error("Fetch error:", err);
+  }
+}
+
+// async function readDeviceTime() {
+//   try {
+//     const response = await fetch('/api/read_rtc');
+//     const data = await response.json();
+//     if (data.success) {
+//       console.log("RTC time:", data.datetime);
+//       updateDeviceClock(data.datetime);
+//       document.getElementById('datetime-picker').value = new Date(data.datetime * 1000).toISOString().slice(0, 16);
+//       showStatus(`✅ RTC: ${data.device_time}`, 'success');
+//       // update your UI / device clock here
+//     } else {
+//       console.error("RTC Read error:", data.error);
+//       updateDeviceClock(null);
+//       showStatus(`❌ ${data.error}`, 'error');
+//     }
+//   } catch (err) {
+//     console.error("Fetch error:", err);
+//     updateDeviceClock(null);
+//     showStatus('❌ Connection error', 'error');
+//   }
+// }
+
+// Sync RTC via Flask API
+async function syncDeviceTime() {
+  const datetimeVal = document.getElementById('datetime-picker').value;
+
+  if (!datetimeVal) {
+    showStatus('Please select date/time first', 'error');
+    return;
+  }
+
+  try {
+    // ✅ FIX 1: Parse local ISO string → Date → LOCAL Unix seconds
+    const dt = new Date(datetimeVal + ':00');  // Add seconds for datetime-local
+    const unixTimestamp = Math.floor(dt.getTime() / 1000);  // ✅ /1000 for seconds!
+    
+    console.log(`Picker: ${datetimeVal} → Unix: ${unixTimestamp}`);
+    
+    showStatus('🔄 Syncing RTC...', 'success');
+    
+    const response = await fetch('/api/sync_rtc', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({datetime: unixTimestamp})  // ✅ FIX 2: Send NUMBER!
+    });
+    
+    const data = await response.json();
+    if (data.success) {
+      // ✅ FIX 3: Update UI
+      updateDeviceClock(unixTimestamp);
+      showStatus(`✅ Synced: ${data.human_time || data.synced_time}`, 'success');
+      console.log("RTC synced to:", data.synced_time);
+    } else {
+      showStatus(`❌ ${data.error}`, 'error');
+      console.error("RTC Sync error:", data.error);
+    }
+  } catch (err) {
+    showStatus('❌ Network error', 'error');
+    console.error("Fetch error:", err);
+  }
+}
+
+// async function syncDeviceTime(datetimeUnix) {
+// async function syncDeviceTime() {
+//   const datetimeVal = document.getElementById('datetime-picker').value
+
+//   if (!datetimeVal) {
+//     showStatus('Please select date/time first', 'error');
+//     return;
+//   }
+
+//   try {
+//     const dt = new Date(datetimeVal);
+//     const unixTimestamp = Math.floor(dt.getTime())
+//     const response = await fetch('/api/sync_rtc', {
+//       method: 'POST',
+//       headers: {'Content-Type': 'application/json'},
+//       body: JSON.stringify({datetime: dt})
+//       // body: JSON.stringify({datetime: datetimeUnix})
+//     });
+//     const data = await response.json();
+//     if (data.success) {
+//       console.log("RTC synced to", data.synced_time);
+//       // update your UI accordingly
+//     } else {
+//       console.error("RTC Sync error:", data.error);
+//     }
+//   } catch (err) {
+//     console.error("Fetch error:", err);
+//   }
+// }
+
+
+  // Read device time
+  // async function readDeviceTime() {
+    
+
+  // Manual sync device time
+  // async function syncDeviceTime() {
+    
+
+  // Sync with SYSTEM TIME
+  // async function syncWithSystemTime() {
+    
+
+  // window.addEventListener('load', () => {
+  //   document.getElementById('datetime-picker').valueAsDate = new Date();
+  // });
+
+  // 1. Initialize picker with CURRENT LOCAL TIME
+// Initialize picker with LOCAL current time
+
+function unixToLocalIso(unixTimestamp) {
+  const date = new Date(unixTimestamp * 1000);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${year}-${month}-${day}T${hours}:${minutes}`;
+}
+
+
+window.addEventListener('load', () => {
+  document.getElementById('datetime-picker').value = unixToLocalIso(Date.now() / 1000);
+});
+
+
+</script>
+</body>
+</html>

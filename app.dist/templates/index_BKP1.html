@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RTC Sync Tool</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMTIiIGN5PSIxMiIgcj0iMTAiIHN0cm9rZT0iI2ZmZiIgIHN0cm9rZS13aWR0aD0iMiIgZmlsbD0ibm9uZSIvPgo8cGF0aCBkPSJNMTIgNmgzIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMiIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CjxwYXRoIGQ9Ik0xMiAxOGg0IiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMiIgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CjxwYXRoIGQ9Ik0xNiA5bDIgMiIgIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyIiBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KPC9zdmc+Cg==" />
+<style>
+  :root {
+    --glass-bg: rgba(255, 255, 255, 0.12);
+    --glass-border: rgba(255, 255, 255, 0.2);
+    --text-primary: #ffffffe6;
+    --text-secondary: #e1e9ffcc;
+    --accent-blue: linear-gradient(135deg, #667eea, #764ba2);
+    --accent-glow: rgba(102, 126, 234, 0.6);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: linear-gradient(135deg, #0f0f23 0%, #1a1a3a 50%, #2d1b69 100%);
+    font-family: 'Segoe UI', -apple-system, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(10px);
+  }
+
+  .container {
+    background: var(--glass-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    border-radius: 24px;
+    padding: 2.5rem;
+    max-width: 420px;
+    width: 100%;
+    box-shadow: 0 25px 45px rgba(0, 0, 0, 0.3);
+  }
+
+  h1 {
+    color: var(--text-primary);
+    text-align: center;
+    font-size: 2rem;
+    font-weight: 800;
+    margin-bottom: 1rem;
+    background: var(--accent-blue);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    color: var(--text-secondary);
+    text-align: center;
+    font-size: 0.95rem;
+    margin-bottom: 2rem;
+  }
+
+  .live-clock {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+    text-align: center;
+    backdrop-filter: blur(10px);
+  }
+
+  .live-clock time {
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    display: block;
+    font-family: 'Courier New', monospace;
+  }
+
+  .live-clock .date {
+    font-size: 1rem;
+    color: var(--text-secondary);
+    margin-top: 0.25rem;
+  }
+
+  .input-group {
+    margin-bottom: 1.5rem;
+  }
+
+  label {
+    display: block;
+    color: var(--text-primary);
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+    font-size: 0.95rem;
+  }
+
+  #datetime-picker {
+    width: 100%;
+    padding: 1rem 1.25rem;
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 12px;
+    color: var(--text-primary);
+    font-size: 1rem;
+    font-weight: 500;
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+  }
+
+  #datetime-picker:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.3);
+    background: rgba(255, 255, 255, 0.25);
+  }
+
+  .action-buttons {
+    display: flex;
+    gap: 1rem;
+    margin-top: 2rem;
+  }
+
+  button {
+    flex: 1;
+    padding: 1rem 1.5rem;
+    border: none;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    backdrop-filter: blur(10px);
+  }
+
+  .btn-read {
+    background: rgba(59, 130, 246, 0.8);
+    border: 1px solid rgba(59, 130, 246, 0.4);
+    color: white;
+  }
+
+  .btn-read:hover {
+    background: rgba(59, 130, 246, 1);
+    box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4);
+  }
+
+  .btn-sync {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    border: 1px solid rgba(102, 126, 234, 0.5);
+    color: white;
+    font-size: 1.1rem;
+  }
+
+  .btn-sync:hover {
+    box-shadow: 0 12px 30px rgba(102, 126, 234, 0.6);
+    transform: translateY(-2px);
+  }
+
+  .status {
+    margin-top: 1rem;
+    padding: 0.75rem;
+    border-radius: 8px;
+    text-align: center;
+    font-weight: 500;
+    display: none;
+  }
+
+  .status.success { background: rgba(34, 197, 94, 0.2); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.3); }
+  .status.error { background: rgba(239, 68, 68, 0.2); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1>🕐 RTC Sync Tool</h1>
+    <p class="subtitle">Synchronize device Real Time Clock effortlessly</p>
+
+    <div class="live-clock">
+      <time id="live-time">12:34:56 PM</time>
+      <div id="live-date" class="date">November 27, 2025</div>
+    </div>
+
+    <div class="input-group">
+      <label for="datetime-picker">Set Device Time</label>
+      <input type="datetime-local" id="datetime-picker" step="1" />
+    </div>
+
+    <div class="action-buttons">
+      <button class="btn-read" onclick="readDeviceTime()">📡 Read RTC</button>
+      <button class="btn-sync" onclick="syncDeviceTime()">⚡ Sync RTC</button>
+    </div>
+
+    <div id="status" class="status"></div>
+  </div>
+
+  <script>
+    // Live clock update
+    function updateLiveClock() {
+      const now = new Date();
+      document.getElementById('live-time').textContent = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+      document.getElementById('live-date').textContent = now.toLocaleDateString([], {weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'});
+    }
+    setInterval(updateLiveClock, 1000);
+    updateLiveClock();
+
+    // Status helper
+    function showStatus(message, type) {
+      const status = document.getElementById('status');
+      status.textContent = message;
+      status.className = `status ${type}`;
+      status.style.display = 'block';
+      setTimeout(() => status.style.display = 'none', 4000);
+    }
+
+    // Pywebview API calls
+    async function readDeviceTime() {
+      try {
+        if (window.pywebview) {
+          const result = await pywebview.api.read_rtc();
+          if (result.success) {
+            const dt = new Date(result.datetime * 1000);
+            document.getElementById('datetime-picker').value = dt.toISOString().slice(0,16);
+            showStatus(`RTC Read: ${dt.toLocaleString()}`, 'success');
+          } else {
+            showStatus(`Read failed: ${result.error}`, 'error');
+          }
+        } else {
+          showStatus('Demo: RTC read successful', 'success');
+        }
+      } catch (error) {
+        showStatus('Connection error', 'error');
+      }
+    }
+
+    async function syncDeviceTime() {
+      try {
+        const picker = document.getElementById('datetime-picker');
+        if (!picker.value) {
+          showStatus('Please select a date/time first', 'error');
+          return;
+        }
+
+        if (window.pywebview) {
+          const result = await pywebview.api.sync_rtc(picker.value);
+          if (result.success) {
+            showStatus(`RTC Synced: ${new Date(picker.value).toLocaleString()}`, 'success');
+          } else {
+            showStatus(`Sync failed: ${result.error}`, 'error');
+          }
+        } else {
+          showStatus('Demo: RTC synced successfully', 'success');
+        }
+      } catch (error) {
+        showStatus('Sync error', 'error');
+      }
+    }
+
+    // Auto-read on load (optional)
+    window.addEventListener('load', () => {
+      document.getElementById('datetime-picker').valueAsDate = new Date();
+    });
+  </script>
+</body>
+</html>
